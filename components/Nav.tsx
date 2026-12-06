@@ -11,15 +11,15 @@
  *
  * The phone number is printed in the strip, not hidden behind a "Call"
  * label: for a plumber it is the most useful thing at the top of the
- * page. The current section is marked with a short teal bar that slides
- * between links as you scroll.
+ * page. A teal pipe runs along the bar's bottom edge, and the current
+ * section is marked by a coupling that slides along it (lg+).
  *
  * `base` is "" on the home page and "/" elsewhere so links still work
  * from /privacy/ and the 404.
  */
 import Image from "next/image";
-import { AnimatePresence, motion } from "framer-motion";
-import { useEffect, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { client } from "@/client.config";
 import { phoneDisplay } from "@/lib/phone";
 import { dur, ease } from "@/lib/motion";
@@ -71,10 +71,58 @@ function useScrolled(y: number) {
   return past;
 }
 
+/** The pipe along the bar's bottom edge: half on the bar, half over the page. */
+function PipeLine() {
+  return (
+    <span
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-x-0 bottom-0 translate-y-1/2 z-10 h-[3px] bg-teal/70"
+    />
+  );
+}
+
+const SLIDE = { type: "spring", stiffness: 420, damping: 42 } as const;
+
+/**
+ * The current-section marker: a coupling sleeve on the pipe. One element,
+ * moved to the current link, so it has somewhere to be when no section
+ * is current: off the left edge of the page. The first section brings
+ * it travelling in along the pipe; back at the top it slides out again.
+ */
+function Coupling({ navRef, active }: { navRef: RefObject<HTMLElement>; active: string | null }) {
+  const reduce = useReducedMotion();
+  const [box, setBox] = useState<{ x: number; w: number } | null>(null);
+  const [rest, setRest] = useState(-200);
+
+  useEffect(() => {
+    const measure = () => {
+      const nav = navRef.current;
+      if (!nav) return;
+      setRest(-nav.getBoundingClientRect().left - 60);
+      const link = active ? nav.querySelector<HTMLElement>(`a[data-link="${active}"]`) : null;
+      setBox(link ? { x: link.offsetLeft + 8, w: link.offsetWidth - 16 } : null);
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [active, navRef]);
+
+  return (
+    <motion.span
+      aria-hidden="true"
+      className="pointer-events-none absolute left-0 -bottom-[5px] z-20 h-[10px] rounded-[3px] bg-teal shadow-[inset_0_2px_0_rgb(255_255_255/0.3)]"
+      initial={false}
+      animate={box ? { x: box.x, width: box.w } : { x: rest, width: 40 }}
+      transition={reduce ? { duration: 0 } : SLIDE}
+    />
+  );
+}
+
 export function Nav({ base = "" }: { base?: string }) {
   const [open, setOpen] = useState(false);
   const active = useActiveSection(base === "");
   const scrolled = useScrolled(40);
+  const linksRef = useRef<HTMLElement>(null);
   const close = () => setOpen(false);
   const a = client.address;
 
@@ -113,10 +161,11 @@ export function Nav({ base = "" }: { base?: string }) {
       </div>
 
       <div
-        className={`bg-white text-ink border-b border-rule transition-shadow duration-300 ${
+        className={`relative bg-white text-ink border-b border-rule transition-shadow duration-300 ${
           scrolled ? "shadow-[0_6px_24px_-12px_rgb(0_26_43/0.35)]" : ""
         }`}
       >
+        <PipeLine />
         <div className="px-5 md:px-10 lg:px-24">
           <div className="mx-auto max-w-content flex items-center gap-3 md:gap-4 h-[60px] md:h-[72px]">
             <a
@@ -124,7 +173,7 @@ export function Nav({ base = "" }: { base?: string }) {
               className="press flex items-center gap-2.5 md:gap-3 min-w-0 rounded"
               aria-label={`${client.businessName} — home`}
             >
-              <span className="relative shrink-0 h-8 w-[53px] md:h-11 md:w-[73px] overflow-hidden rounded-[4px] bg-white ring-1 ring-rule">
+              <span className="relative shrink-0 h-8 w-[53px] md:h-11 md:w-[73px] overflow-hidden rounded-[4px] bg-white">
                 <Image src="/images/logo-nav.webp" alt="" fill priority sizes="73px" className="object-contain p-0.5" />
               </span>
               <span className="font-display font-semibold text-ink leading-tight truncate text-[1rem] min-[380px]:text-[1.0625rem] md:text-[1.375rem]">
@@ -132,28 +181,24 @@ export function Nav({ base = "" }: { base?: string }) {
               </span>
             </a>
 
-            <div className="ml-auto flex items-center gap-2">
-              {/* lg+: section links */}
-              <nav aria-label="Main" className="hidden lg:flex items-center gap-1">
+            <div className="ml-auto self-stretch flex items-center gap-2">
+              {/* lg+: section links, full bar height so the marker can sit on the bar's edge */}
+              <nav ref={linksRef} aria-label="Main" className="relative hidden lg:flex self-stretch items-stretch gap-1">
                 {LINKS.map((l) => (
                   <a
                     key={l.id}
+                    data-link={l.id}
                     href={`${base}#${l.id}`}
                     aria-current={active === l.id ? "location" : undefined}
-                    className={`press relative px-3 py-2 rounded font-body font-medium text-[0.9375rem] transition-colors ${
+                    className={`press relative flex items-center px-3 font-body font-medium text-[0.9375rem] transition-colors ${
                       active === l.id ? "text-ink" : "text-ink-2 hover:text-ink"
                     }`}
                   >
                     {l.label}
-                    {active === l.id && (
-                      <motion.span
-                        layoutId="nav-active"
-                        className="absolute left-3 right-3 -bottom-[1px] h-[2px] rounded-full bg-teal"
-                        transition={{ type: "spring", stiffness: 500, damping: 45 }}
-                      />
-                    )}
                   </a>
                 ))}
+                {/* The current-section marker: a coupling riding the pipe. */}
+                <Coupling navRef={linksRef} active={active} />
               </nav>
               <a
                 href={`${base}#contact`}
