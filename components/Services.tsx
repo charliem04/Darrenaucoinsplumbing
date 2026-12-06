@@ -11,16 +11,16 @@
  * selection reads as a door into the panel. The photo is shown as it
  * is, with no tint over it.
  *
- * md+: list + panel. Phones: a chip row + one card (ServicesPhone).
+ * md+: list + panel (the photo a banner over the copy at md, beside it
+ * from lg). Phones: a chip row + one card (ServicesPhone).
  */
 import Image from "next/image";
-import { AnimatePresence, motion } from "framer-motion";
-import { useEffect, useRef, useState } from "react";
+import { motion } from "framer-motion";
+import { useEffect, useRef, useState, type HTMLAttributes } from "react";
 import { client } from "@/client.config";
 import { serviceTabs } from "@/content/services";
 import type { ServiceTab } from "@/content/types";
 import { framing } from "@/lib/framing";
-import { dur, ease } from "@/lib/motion";
 import { copyProps, DriftEdges, useDrift } from "./drift";
 import { FlowLines } from "./FlowLines";
 import { ArrowRight, DropIcon } from "./Icons";
@@ -49,6 +49,47 @@ function Photo({ tab, sizes }: { tab: ServiceTab; sizes: string }) {
   );
 }
 
+/*
+ * Switching services is a crossfade, not a swap: every service's photo
+ * and copy are on the page at once, stacked in the same place, and only
+ * the chosen one is shown. So the old one never has to leave before the
+ * new one arrives, the box never changes height (it is as tall as the
+ * longest service), and no photo has to load on a click.
+ */
+
+/**
+ * The ones not chosen: out of the tab order and the accessibility tree.
+ * `inert` as an empty string: React 18 drops a boolean `true` for it
+ * (React 19 takes the boolean the types describe).
+ */
+const offProps = { inert: "", "aria-hidden": true } as unknown as HTMLAttributes<HTMLElement>;
+
+/** A photo layer: a slow crossfade, both briefly visible. */
+const photoLayer = (on: boolean) =>
+  `absolute inset-0 transition-opacity duration-500 ease-brand ${on ? "opacity-100" : "opacity-0"}`;
+
+/** A copy layer: the old one leaves fast, the new one settles in just after. */
+const copyLayer = (on: boolean) =>
+  `[grid-area:1/1] transition-[opacity,transform] ease-brand motion-reduce:transform-none ${
+    on ? "opacity-100 translate-y-0 duration-[380ms] delay-[110ms]" : "pointer-events-none opacity-0 translate-y-1.5 duration-150"
+  }`;
+
+/** Every service's photo, stacked; the chosen one shows. */
+function PhotoStack({ activeKey, sizes }: { activeKey: string; sizes: string }) {
+  return (
+    <>
+      {serviceTabs.map((tab) => {
+        const on = tab.key === activeKey;
+        return (
+          <div key={tab.key} className={photoLayer(on)} aria-hidden={!on}>
+            <Photo tab={tab} sizes={sizes} />
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
 /**
  * Phones: a row of service chips that drifts sideways on its own (and
  * can be swiped), and one card below for the chosen service — the photo, then a teal panel with the
@@ -71,14 +112,42 @@ function ServicesPhone({
   const { canDrift } = useDrift({ scroller: chips, area: chipArea, count: serviceTabs.length });
 
   // Keep the chosen chip in view inside the chip row (row only — never
-  // scrolls the page). Only the real chips carry data-key, not the copy.
+  // scrolls the page), with a smooth glide. While the row loops each chip
+  // exists three times — the real one (data-key) and a copy either side
+  // (data-copy-key) — so glide to whichever is nearest: the row never
+  // rewinds across a lap to reach it. The loop folds the view back into
+  // the middle, unseen, once it settles (components/drift).
   useEffect(() => {
     const row = chips.current;
-    const chip = row?.querySelector<HTMLElement>(`[data-key="${CSS.escape(activeKey)}"]`);
-    if (!row || !chip) return;
-    const target = chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2;
-    row.scrollTo({ left: Math.max(0, target), behavior: "smooth" });
+    if (!row) return;
+    const k = CSS.escape(activeKey);
+    const found = row.querySelectorAll<HTMLElement>(`[data-key="${k}"], [data-copy-key="${k}"]`);
+    if (!found.length) return;
+    const max = row.scrollWidth - row.clientWidth;
+    const now = row.scrollLeft;
+    let best = 0;
+    let bestGap = Infinity;
+    found.forEach((chip) => {
+      const t = Math.min(max, Math.max(0, chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2));
+      if (Math.abs(t - now) < bestGap) {
+        best = t;
+        bestGap = Math.abs(t - now);
+      }
+    });
+    row.scrollTo({ left: best, behavior: "smooth" });
   }, [activeKey]);
+
+  const copyChips = (side: "before" | "after") =>
+    serviceTabs.map((tab) => (
+      <span
+        key={`${side}-${tab.key}`}
+        {...copyProps}
+        data-copy-key={tab.key}
+        className={`${chipCls(tab.key === activeKey)} inline-flex items-center`}
+      >
+        {tab.label}
+      </span>
+    ));
 
   const chipCls = (on: boolean) =>
     `press h-10 shrink-0 whitespace-nowrap rounded-full border px-4 font-display font-semibold text-[0.9375rem] transition-colors duration-150 ${
@@ -94,6 +163,9 @@ function ServicesPhone({
           aria-label={s.heading}
           className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 pb-1"
         >
+          {/* The loop's visual copies, one set either side of the real chips:
+              hidden from assistive tech; a tap selects the real chip. */}
+          {canDrift && copyChips("before")}
           {serviceTabs.map((tab) => {
             const on = tab.key === activeKey;
             return (
@@ -111,42 +183,33 @@ function ServicesPhone({
               </button>
             );
           })}
-          {/* The loop's visual copy: hidden from assistive tech; a tap selects the real chip. */}
-          {canDrift &&
-            serviceTabs.map((tab) => (
-              <span key={`copy-${tab.key}`} {...copyProps} className={`${chipCls(tab.key === activeKey)} inline-flex items-center`}>
-                {tab.label}
-              </span>
-            ))}
+          {canDrift && copyChips("after")}
         </div>
         {canDrift && <DriftEdges />}
       </div>
 
       <div id="service-card" role="tabpanel" className="overflow-hidden rounded border border-teal/40 bg-teal">
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={active.key}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2, ease: ease.out }}
-          >
-            <div className="relative aspect-[16/10] bg-teal-dark">
-              <Photo tab={active} sizes="calc(100vw - 40px)" />
-            </div>
-            <div className="flex flex-col gap-3 p-5 text-white">
-              <p className="inline-flex items-center gap-2 font-display font-semibold text-[0.875rem] tracking-[0.04em]">
-                <DropIcon className="size-4" />
-                {active.tagline}
-              </p>
-              <h3 className="font-display font-semibold text-[1.375rem] leading-tight">{active.title}</h3>
-              <p className="text-[1rem] leading-relaxed">{active.description}</p>
-              <div className="pt-2">
-                <RequestButton service={active.key} onTeal className="w-full justify-center" />
+        <div className="relative overflow-hidden aspect-[16/10] bg-teal-dark">
+          <PhotoStack activeKey={active.key} sizes="calc(100vw - 40px)" />
+        </div>
+        <div className="grid text-white">
+          {serviceTabs.map((tab) => {
+            const on = tab.key === active.key;
+            return (
+              <div key={tab.key} className={`${copyLayer(on)} flex flex-col gap-3 p-5`} {...(on ? {} : offProps)}>
+                <p className="inline-flex items-center gap-2 font-display font-semibold text-[0.875rem] tracking-[0.04em]">
+                  <DropIcon className="size-4" />
+                  {tab.tagline}
+                </p>
+                <h3 className="font-display font-semibold text-[1.375rem] leading-tight">{tab.title}</h3>
+                <p className="text-[1rem] leading-relaxed">{tab.description}</p>
+                <div className="pt-2 mt-auto">
+                  <RequestButton service={tab.key} onTeal className="w-full justify-center" />
+                </div>
               </div>
-            </div>
-          </motion.div>
-        </AnimatePresence>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
@@ -155,25 +218,8 @@ function ServicesPhone({
 export function Services() {
   const [activeKey, setActiveKey] = useState(serviceTabs[0].key);
   const active = serviceTabs.find((t) => t.key === activeKey) ?? serviceTabs[0];
-
-  // Warm the cache for every service photo so switching never flashes —
-  // once the browser is idle, so they never compete with the hero photo
-  // for bandwidth while the page is first loading.
-  useEffect(() => {
-    const warm = () => {
-      for (const t of serviceTabs) {
-        const img = new window.Image();
-        img.src = t.photo.src;
-      }
-    };
-    // Safari has no requestIdleCallback; a short delay does the same job there.
-    if (typeof window.requestIdleCallback === "function") {
-      const id = window.requestIdleCallback(warm, { timeout: 4000 });
-      return () => window.cancelIdleCallback(id);
-    }
-    const id = setTimeout(warm, 2500);
-    return () => clearTimeout(id);
-  }, []);
+  // No preloading needed: every service photo is already on the page
+  // (stacked, see PhotoStack), so a click never waits on a download.
 
   return (
     <Section id="services" ground="ground" labelledBy="services-h">
@@ -222,56 +268,44 @@ export function Services() {
             </div>
           </div>
 
-          <div
-            id={panelId(active)}
-            role="tabpanel"
-            aria-labelledby={tabId(active)}
-            className="relative isolate overflow-hidden min-h-[27rem] bg-teal text-white"
-          >
+          <div className="relative isolate overflow-hidden grid lg:grid-cols-[1fr_minmax(0,21rem)] lg:min-h-[27rem] bg-teal text-white">
             <FlowLines />
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div
-                key={active.key}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -4 }}
-                transition={{ duration: dur.panel, ease: ease.out }}
-                className="relative grid lg:grid-cols-[1fr_minmax(0,21rem)] h-full"
-              >
-                {/* All text is full white: white on #0b8483 is 4.56:1, and any tint drops it under AA. */}
-                <div className="flex flex-col gap-4 p-7 lg:p-10 justify-center">
-                  <p className="inline-flex items-center gap-2 font-display font-semibold text-[0.9375rem] tracking-[0.04em] text-white">
-                    <DropIcon className="size-4" />
-                    {active.tagline}
-                  </p>
-                  <h3 className="font-display font-semibold text-d-3 text-white text-balance">{active.title}</h3>
-                  <p className="text-[1.0625rem] leading-relaxed text-white max-w-[52ch]">{active.description}</p>
-                  <div className="pt-3">
-                    <RequestButton service={active.key} onTeal />
+            {/* The photo: a banner over the copy at md, its own column from lg. */}
+            <div className="relative overflow-hidden order-first lg:order-last aspect-[16/7] lg:aspect-auto bg-teal-dark">
+              <PhotoStack activeKey={active.key} sizes="(min-width: 1024px) 21rem, calc(100vw - 18rem)" />
+            </div>
+            {/*
+              Every service's panel, stacked in one cell. The ones not
+              chosen are inert, but their copy stays in the page's HTML,
+              where search engines read it.
+            */}
+            <div className="relative grid">
+              {serviceTabs.map((tab) => {
+                const on = tab.key === active.key;
+                return (
+                  <div
+                    key={tab.key}
+                    id={panelId(tab)}
+                    role="tabpanel"
+                    aria-labelledby={tabId(tab)}
+                    className={`${copyLayer(on)} flex flex-col gap-4 p-7 lg:p-10 justify-center`}
+                    {...(on ? {} : offProps)}
+                  >
+                    {/* All text is full white: white on #0b8483 is 4.56:1, and any tint drops it under AA. */}
+                    <p className="inline-flex items-center gap-2 font-display font-semibold text-[0.9375rem] tracking-[0.04em] text-white">
+                      <DropIcon className="size-4" />
+                      {tab.tagline}
+                    </p>
+                    <h3 className="font-display font-semibold text-d-3 text-white text-balance">{tab.title}</h3>
+                    <p className="text-[1.0625rem] leading-relaxed text-white max-w-[52ch]">{tab.description}</p>
+                    <div className="pt-3">
+                      <RequestButton service={tab.key} onTeal />
+                    </div>
                   </div>
-                </div>
-                <div className="relative hidden lg:block min-h-[27rem] bg-teal-dark">
-                  <Photo tab={active} sizes="21rem" />
-                </div>
-              </motion.div>
-            </AnimatePresence>
+                );
+              })}
+            </div>
           </div>
-
-          {/*
-            The other tabs' panels, `hidden` until chosen — the usual tab
-            pattern. They keep every service's copy in the page's HTML,
-            where search engines read it; without them only the first
-            tab's text was in the page at all.
-          */}
-          {serviceTabs
-            .filter((tab) => tab.key !== active.key)
-            .map((tab) => (
-              <div key={tab.key} id={panelId(tab)} role="tabpanel" aria-labelledby={tabId(tab)} hidden>
-                <p>{tab.tagline}</p>
-                <h3>{tab.title}</h3>
-                <p>{tab.description}</p>
-              </div>
-            ))}
         </div>
 
         <ServicesPhone activeKey={activeKey} setActiveKey={setActiveKey} active={active} />

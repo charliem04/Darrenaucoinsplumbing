@@ -4,7 +4,8 @@
  * A horizontal rail for phones; an ordinary grid from md up.
  *
  * On phones the cards sit side by side and the rail drifts: a slow,
- * steady glide to the left that loops forever, with the screen edges
+ * steady glide to the left that loops forever (and can be swiped either
+ * way without reaching an end), with the screen edges
  * softly blurred so cards dissolve in and out (see components/drift for
  * how the loop and the hold-on-touch work). Snap scrolling comes back
  * whenever a hand is on it, so a swipe still lands on a card.
@@ -44,7 +45,7 @@ export function Rail({
   const [active, setActive] = useState(0);
   const { canDrift, drifting, setWidth } = useDrift({ scroller: ref, area: wrap, count: n });
 
-  // Which card is current (mod one set, so the copy counts as the original).
+  // Which card is current (mod one set, so the copies count as the original).
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -63,19 +64,29 @@ export function Rail({
     return () => el.removeEventListener("scroll", onScroll);
   }, [n, setWidth]);
 
+  // Glide to card i — while the rail loops, to whichever of its three
+  // instances is nearest, so it never rewinds across a lap.
   const go = (i: number) => {
     const el = ref.current;
-    const kid = el?.children[i] as HTMLElement | undefined;
-    if (el && kid) {
-      el.scrollTo({
-        left: kid.offsetLeft - parseFloat(getComputedStyle(el).scrollPaddingLeft || "0"),
-        behavior: "smooth",
-      });
+    if (!el) return;
+    const pad = parseFloat(getComputedStyle(el).scrollPaddingLeft || "0");
+    let best: number | null = null;
+    for (let k = i; k < el.children.length; k += n) {
+      const left = (el.children[k] as HTMLElement).offsetLeft - pad;
+      if (best === null || Math.abs(left - el.scrollLeft) < Math.abs(best - el.scrollLeft)) best = left;
     }
+    if (best !== null) el.scrollTo({ left: best, behavior: "smooth" });
   };
 
   const dark = tone === "dark";
   const ItemTag = Tag === "ul" ? "li" : "div";
+  // The loop's visual copies, one set either side of the real cards.
+  const copies = (side: "before" | "after") =>
+    items.map((child, i) => (
+      <RailItem key={`${side}-${i}`} as={ItemTag} className={itemClassName} copy>
+        <DriftCopyProvider>{child}</DriftCopyProvider>
+      </RailItem>
+    ));
 
   return (
     // min-w-0: inside a grid or flex parent, a scroller's content width
@@ -93,17 +104,13 @@ export function Rail({
             drifting ? "" : "snap-x snap-mandatory"
           } ${gridClassName}`}
         >
+          {canDrift && copies("before")}
           {items.map((child, i) => (
             <RailItem key={i} as={ItemTag} className={itemClassName}>
               {child}
             </RailItem>
           ))}
-          {canDrift &&
-            items.map((child, i) => (
-              <RailItem key={`copy-${i}`} as={ItemTag} className={itemClassName} copy>
-                <DriftCopyProvider>{child}</DriftCopyProvider>
-              </RailItem>
-            ))}
+          {canDrift && copies("after")}
         </Tag>
         {canDrift && <DriftEdges tone={tone} />}
       </div>
