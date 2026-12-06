@@ -1,3 +1,5 @@
+"use client";
+
 /**
  * Slow currents drifting through a dark band — the ambient layer.
  *
@@ -12,6 +14,12 @@
 
 // One period of each current, 720 wide. Each path starts and ends at
 // the same y with the same slope, so two copies tile seamlessly.
+import dynamic from "next/dynamic";
+import { useDemo } from "@/lib/demo";
+
+// The /demo/ page's alternative ambient layers, loaded only there.
+const DemoAmbient = dynamic(() => import("./demo/Ambient"), { ssr: false });
+
 const CURRENTS = [
   { d: "M0 40 C120 10 240 70 360 40 S600 10 720 40", y: "18%", w: 1.25, o: 0.07, dur: "56s" },
   { d: "M0 40 C180 70 300 10 360 40 S540 70 720 40", y: "52%", w: 1, o: 0.05, dur: "72s" },
@@ -19,6 +27,8 @@ const CURRENTS = [
 ];
 
 export function FlowLines() {
+  const { choice, demo } = useDemo();
+  if (demo && choice.anim !== "a") return <DemoAmbient kind={choice.anim} />;
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
       {CURRENTS.map((c, i) => (

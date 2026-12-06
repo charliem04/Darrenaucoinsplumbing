@@ -179,6 +179,113 @@
 }
 
 /*
+ * ── /demo/ ONLY: alternative ambient themes (components/demo) ───────
+ * Delete with the options that are not chosen.
+ */
+@keyframes pipe-pulse {
+  to {
+    stroke-dashoffset: -590;
+  }
+}
+.pipe-pulse {
+  animation: pipe-pulse 10s linear infinite;
+}
+/* Water moving down the gutter pipe. */
+@keyframes pipe-water {
+  to {
+    background-position: 0 48px;
+  }
+}
+.pipe-water {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgb(var(--teal-light)) 0 18px,
+    rgb(255 255 255 / 0.55) 18px 24px,
+    rgb(var(--teal-light)) 24px 48px
+  );
+  animation: pipe-water 1.2s linear infinite;
+}
+@keyframes ripple-ring {
+  0% {
+    transform: scale(0.1);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.5;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+.ripple-ring {
+  animation: ripple-ring 6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+/* The press ripple on buttons (components/demo/Switcher). */
+@keyframes press-ripple {
+  from {
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 0.45;
+  }
+  to {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0;
+  }
+}
+.press-ripple {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 9999px;
+  background: currentColor;
+  animation: press-ripple 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes bubble-rise {
+  from {
+    transform: translate3d(0, 100%, 0);
+  }
+  to {
+    transform: translate3d(0, -20px, 0);
+  }
+}
+.bubble-rise {
+  animation: bubble-rise 20s linear infinite;
+  will-change: transform;
+}
+@keyframes bubble-sway {
+  50% {
+    transform: translate3d(var(--sway, 10px), 0, 0);
+  }
+}
+.bubble-sway {
+  animation: bubble-sway 4s ease-in-out infinite;
+}
+/* Hero "Call-first": the number's underline drawing in. */
+@keyframes underline-draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+.underline-draw {
+  transform-origin: left;
+  animation: underline-draw 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.45s both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pipe-pulse,
+  .pipe-water,
+  .ripple-ring,
+  .bubble-rise,
+  .bubble-sway,
+  .press-ripple,
+  .underline-draw {
+    animation: none;
+  }
+  .ripple-ring,
+  .press-ripple {
+    opacity: 0;
+  }
+}
+
+/*
  * Reduced motion: not "no feedback" — the state changes stay, the
  * travel goes. Loops stop; reveals become plain fades.
  */

@@ -25,7 +25,7 @@ import { CallLink } from "./CallCard";
 import { MenuIcon, PhoneIcon } from "./Icons";
 
 const n = client.nav;
-const LINKS = [
+export const LINKS = [
   { id: "services", label: n.services },
   { id: "about", label: n.about },
   { id: "testimonials", label: n.testimonials },
@@ -34,7 +34,7 @@ const LINKS = [
 ];
 
 /** Which section is under the nav. Home page only. */
-function useActiveSection(enabled: boolean) {
+export function useActiveSection(enabled: boolean) {
   const [active, setActive] = useState<string | null>(null);
   useEffect(() => {
     if (!enabled) return;
