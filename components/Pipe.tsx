@@ -29,9 +29,9 @@ export function Pipe() {
     >
       {/* The empty pipe. */}
       <div className="absolute inset-0 rounded-full bg-teal/20" />
-      {/* The water. */}
+      {/* The water, moving down the pipe as it fills. */}
       <motion.div
-        className="absolute inset-0 origin-top rounded-full bg-teal-light"
+        className="absolute inset-0 origin-top rounded-full bg-teal-light pipe-water"
         style={{ scaleY: reduce ? scrollYProgress : fill }}
       />
       {/* Fittings at each end. */}

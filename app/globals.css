@@ -120,15 +120,29 @@
  * transform runs on the compositor and costs the main thread nothing.
  */
 
-/* Flow lines drifting through the navy bands (components/FlowLines). */
-@keyframes flow {
+/* Water pulsing along the pipe network in the navy bands (components/FlowLines). */
+@keyframes pipe-pulse {
   to {
-    transform: translate3d(-50%, 0, 0);
+    stroke-dashoffset: -590;
   }
 }
-.flow-strip {
-  animation: flow var(--flow-dur, 48s) linear infinite;
-  will-change: transform;
+.pipe-pulse {
+  animation: pipe-pulse 10s linear infinite;
+}
+/* Water moving down the gutter pipe (components/Pipe). */
+@keyframes pipe-water {
+  to {
+    background-position: 0 48px;
+  }
+}
+.pipe-water {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgb(var(--teal-light)) 0 18px,
+    rgb(255 255 255 / 0.55) 18px 24px,
+    rgb(var(--teal-light)) 24px 48px
+  );
+  animation: pipe-water 1.2s linear infinite;
 }
 
 /* The availability dot: a slow ring, like a pressure gauge settling. */
@@ -186,7 +200,8 @@
   html {
     scroll-behavior: auto;
   }
-  .flow-strip,
+  .pipe-pulse,
+  .pipe-water,
   .ping-soft {
     animation: none;
   }
