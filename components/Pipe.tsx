@@ -15,16 +15,12 @@
  * element only fights the mobile URL bar.
  */
 import { motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
-import { useDemo } from "@/lib/demo";
 
 export function Pipe() {
   const { scrollYProgress } = useScroll();
   const reduce = useReducedMotion();
   // Critically damped smoothing so a flick of the wheel doesn't jitter.
   const fill = useSpring(scrollYProgress, { stiffness: 140, damping: 30, mass: 0.4 });
-  // /demo/ only: "Still" drops the pipe; "Pipe network" runs water through it.
-  const { choice } = useDemo();
-  if (choice.anim === "e") return null;
 
   return (
     <div
@@ -33,9 +29,9 @@ export function Pipe() {
     >
       {/* The empty pipe. */}
       <div className="absolute inset-0 rounded-full bg-teal/20" />
-      {/* The water. */}
+      {/* The water, moving down the pipe as it fills. */}
       <motion.div
-        className={`absolute inset-0 origin-top rounded-full bg-teal-light ${choice.anim === "b" ? "pipe-water" : ""}`}
+        className="absolute inset-0 origin-top rounded-full bg-teal-light pipe-water"
         style={{ scaleY: reduce ? scrollYProgress : fill }}
       />
       {/* Fittings at each end. */}

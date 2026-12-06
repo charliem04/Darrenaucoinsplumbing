@@ -138,13 +138,23 @@ export const client = {
     skip: "Skip to content",
     openMenu: "Open menu",
     closeMenu: "Close menu",
+    /** In the status strip over the bar (lg+). Matches `hours` below. */
+    shopHours: "Shop hours Mon–Fri, 7am–5pm",
+    /** The strip's 24/7 line on phones, where callCard.body won't fit. */
+    shortAvailable: "24/7 emergencies",
   },
 
   // ── Hero ──────────────────────────────────────────────────────────
   // The availability line above the headline is callCard.body.
   hero: {
-    headline: "Fast, Honest Plumbing When You Need it Most",
-    body: "Darren Aucoin's Plumbing serves Lafayette and Acadiana with the expertise to handle everything from simple repairs to complex sewer work. We show up prepared, fix it right the first time, and keep our prices fair.",
+    /** Small label over the headline: where we work. */
+    eyebrow: "Plumbing for Lafayette & Acadiana",
+    headline: "Fast, honest plumbing.",
+    /** Second headline line, in teal. */
+    headlineAccent: "Done right the first time.",
+    body: "From a leaky faucet to a collapsed sewer line, we show up with the right tools, fix it properly and charge a fair price.",
+    /** Short reassurance under the buttons. */
+    availability: "Emergency? We answer 24/7.",
     imageAlt: "Darren Aucoin's Plumbing service truck parked at the shop",
     /** Followed by the phone number on the button. */
     primaryCta: "Call",

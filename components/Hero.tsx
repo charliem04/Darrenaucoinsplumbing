@@ -27,6 +27,49 @@ function HeroPhoto({ className = "" }: { className?: string }) {
   );
 }
 
+/* ── The hero's text pieces ──────────────────────────────────────── */
+
+/** Small spaced caps over the headline, led by a short teal rule. */
+function HeroEyebrow() {
+  return (
+    <p className="flex items-center gap-3 font-display font-semibold uppercase tracking-[0.14em] text-[0.8125rem] md:text-sm text-white/75">
+      <span aria-hidden="true" className="h-px w-8 bg-teal-light" />
+      {client.hero.eyebrow}
+    </p>
+  );
+}
+
+/** Two lines in condensed caps, like the lettering on the truck door. */
+function HeroHeadline() {
+  return (
+    <h1 className="font-display font-bold uppercase leading-[0.95] tracking-[0.005em] text-balance text-[clamp(2.75rem,5.6vw,4.75rem)]">
+      <span className="block">{client.hero.headline}</span>
+      <span className="block text-teal-light">{client.hero.headlineAccent}</span>
+    </h1>
+  );
+}
+
+function HeroBody() {
+  return (
+    <p className="text-[1.0625rem] md:text-[1.1875rem] leading-[1.6] text-white/80 max-w-[44ch] text-pretty">
+      {client.hero.body}
+    </p>
+  );
+}
+
+/** The one green on the page means "available". */
+function HeroAvailability() {
+  return (
+    <p className="inline-flex items-center gap-2.5 font-body font-medium text-[0.9375rem] text-white/70">
+      <span className="relative flex size-2 shrink-0" aria-hidden="true">
+        <span className="ping-soft absolute inset-0 rounded-full bg-green-lift" />
+        <span className="relative size-2 rounded-full bg-green-lift" />
+      </span>
+      {client.hero.availability}
+    </p>
+  );
+}
+
 /**
  * The opening band: what DA does, the number to call, and the truck.
  *
@@ -45,36 +88,28 @@ export function Hero() {
       <FlowLines />
       <div className="relative px-5 md:px-10 lg:px-24 pt-10 pb-14 md:pt-16 md:pb-20">
         <div className="mx-auto max-w-content grid gap-10 lg:grid-cols-[1.05fr_1fr] lg:gap-16 items-center">
-          <div className="flex flex-col gap-6">
-            {/* Headline, (stacked: the truck), then the availability line. */}
-            <div className="flex flex-col gap-5 lg:gap-4">
-              <div className="hero-rise" style={{ "--d": "0.05s" } as CSSProperties}>
-                <h1 className="font-display font-bold text-d-1 text-balance max-w-[16ch]">{h.headline}</h1>
-              </div>
-              <HeroPhoto className="lg:hidden" />
-              <div className="hero-rise" style={{ "--d": "0.12s" } as CSSProperties}>
-                {/* The one green on the page means "available". */}
-                <p className="inline-flex items-center gap-2.5 font-body font-medium text-[1rem] text-white/85">
-                  <span className="relative flex size-2.5 shrink-0" aria-hidden="true">
-                    <span className="ping-soft absolute inset-0 rounded-full bg-green-lift" />
-                    <span className="relative size-2.5 rounded-full bg-green-lift" />
-                  </span>
-                  {client.callCard.body}
-                </p>
-              </div>
+          <div className="flex flex-col">
+            {/* Eyebrow and headline, then (stacked only) the truck. */}
+            <div className="hero-rise" style={{ "--d": "0.05s" } as CSSProperties}>
+              <HeroEyebrow />
             </div>
-            <div className="hero-rise" style={{ "--d": "0.19s" } as CSSProperties}>
-              <p className="text-[1.0625rem] md:text-lg leading-relaxed text-white/75 max-w-[54ch] text-pretty">
-                {h.body}
-              </p>
+            <div className="hero-rise mt-4 md:mt-5" style={{ "--d": "0.1s" } as CSSProperties}>
+              <HeroHeadline />
             </div>
-            <div className="hero-rise flex flex-wrap gap-3 pt-2" style={{ "--d": "0.26s" } as CSSProperties}>
+            <HeroPhoto className="lg:hidden mt-8" />
+            <div className="hero-rise mt-6 md:mt-7" style={{ "--d": "0.17s" } as CSSProperties}>
+              <HeroBody />
+            </div>
+            <div className="hero-rise flex flex-wrap gap-3 mt-8" style={{ "--d": "0.24s" } as CSSProperties}>
               <Button variant="primary" call icon>
                 {h.primaryCta} <span className="tabular">{phoneDisplay}</span>
               </Button>
               <Button variant="ghost" href="#contact">
                 {h.secondaryCta}
               </Button>
+            </div>
+            <div className="hero-rise mt-5" style={{ "--d": "0.3s" } as CSSProperties}>
+              <HeroAvailability />
             </div>
           </div>
 
