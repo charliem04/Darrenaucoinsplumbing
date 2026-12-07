@@ -50,7 +50,9 @@ function CountUp({ value }: { value: string }) {
   }, [armed, inView]);
 
   return (
-    <span ref={ref} aria-label={value}>
+    <span ref={ref}>
+      {/* The final figure for screen readers and agents; aria-label is not allowed on a plain span. */}
+      <span className="sr-only">{value}</span>
       <span aria-hidden="true">{text}</span>
     </span>
   );
