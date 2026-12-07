@@ -121,20 +121,22 @@ function Coupling({ navRef, active }: { navRef: RefObject<HTMLElement>; active: 
 export function Nav({ base = "" }: { base?: string }) {
   const [open, setOpen] = useState(false);
   const active = useActiveSection(base === "");
-  const scrolled = useScrolled(40);
+  // Shadow only (no layout): on once the strip is gone and the bar is pinned.
+  const scrolled = useScrolled(36);
   const linksRef = useRef<HTMLElement>(null);
   const close = () => setOpen(false);
   const a = client.address;
 
   return (
-    <header className="sticky top-0 z-50 w-full">
-      {/* The status strip. Collapses on scroll (grid rows 1fr → 0fr). */}
-      <div
-        className={`grid transition-[grid-template-rows] duration-300 ease-brand bg-navy-deep text-white ${
-          scrolled ? "grid-rows-[0fr]" : "grid-rows-[1fr]"
-        }`}
-      >
-        <div className="overflow-hidden">
+    // Sticks at -36px, the strip's height: the strip scrolls off with the
+    // page and the bar stays pinned. Not collapsed in JS on purpose: the
+    // header takes up space in the page, so shrinking it moved the
+    // content, scroll anchoring moved scrollY back over the threshold, and
+    // the strip flickered open and shut when the page came to rest near it.
+    <header className="sticky -top-9 z-50 w-full">
+      {/* The status strip, h-9 (36px) at every width; keep in step with -top-9. */}
+      <div className="bg-navy-deep text-white">
+        <div>
           <div className="px-5 md:px-10 lg:px-24">
             <div className="mx-auto max-w-content flex items-center gap-5 h-9 text-[0.8125rem] font-body font-medium">
               {/* The one green on the page means "available". */}
