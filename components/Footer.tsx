@@ -84,9 +84,24 @@ export function Footer({ base = "" }: { base?: string }) {
           </div>
 
           <div className="flex flex-col-reverse gap-3 md:flex-row md:items-center md:justify-between border-t border-white/10 pt-6 text-[0.875rem] text-white/55">
-            <p>
-              © {years} {client.legalName}. {ft.rights}
-            </p>
+            <div className="flex flex-col gap-1">
+              <p>
+                © {years} {client.legalName}. {ft.rights}
+              </p>
+              {/* Designer credit. Underlined at rest because it sits inline in
+                  text of the same colour; keep rel without nofollow. */}
+              <p>
+                Website by{" "}
+                <a
+                  href="https://digitalhaptics.dev/"
+                  target="_blank"
+                  rel="noopener"
+                  className="underline underline-offset-4 decoration-white/30 hover:text-white hover:decoration-white"
+                >
+                  Digital Haptics
+                </a>
+              </p>
+            </div>
             <a href="/privacy/" className="hover:text-white underline-offset-4 hover:underline">
               {ft.privacy}
             </a>
