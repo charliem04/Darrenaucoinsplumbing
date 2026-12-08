@@ -55,6 +55,7 @@ const LINK_ONLY = new Set([
   "https://darrenaucoinsplumbing.com", // our own canonical / og URLs
   "https://www.facebook.com", // sameAs in JSON-LD
   "https://www.google.com", // Google Maps listing in JSON-LD
+  "https://digitalhaptics.dev", // "Website by" credit link in the footer
   // Framework strings baked into React/Next error messages.
   "https://nextjs.org",
   "https://react.dev",
